@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hộp Quà Noel</title>
+<style>
+:root{--bg1:#7a0f1f;--bg2:#0f3d2b;--card:#fff8ee;--ink:#3b1a14;--gold:#f6c453;--red:#d62839;--green:#1f8a4c}
+@media (prefers-color-scheme: dark){:root{--card:#2a1a18;--ink:#fff3e6}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI",system-ui,sans-serif;color:#fff}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100vh;padding:env(safe-area-inset-top,0) 12px env(safe-area-inset-bottom,0);overflow-x:hidden}
+.wrap{max-width:560px;margin:0 auto;padding:18px 0;text-align:center}
+h1{margin:6px 0;font-size:2rem;text-shadow:0 2px 8px #0006}
+.btn{background:var(--gold);color:#5a1c00;border:0;border-radius:999px;padding:14px 34px;font-size:1.15rem;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #b88a1e}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b88a1e}
+.hide{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:18px 0}
+@media(max-width:420px){.grid{grid-template-columns:repeat(3,1fr)}}
+.box{aspect-ratio:1;border-radius:14px;border:0;position:relative;cursor:pointer;font-size:1.6rem;font-weight:800;color:#fff;box-shadow:0 5px 12px #0005;transition:transform .2s;overflow:hidden}
+.box:hover{transform:scale(1.07) rotate(-3deg)}
+.box::before{content:"";position:absolute;left:44%;width:12%;top:0;bottom:0;background:#ffffffaa}
+.box::after{content:"";position:absolute;top:44%;height:12%;left:0;right:0;background:#ffffffaa}
+.box span{position:relative;z-index:2;background:#0007;border-radius:50%;width:2.1rem;height:2.1rem;display:inline-flex;align-items:center;justify-content:center;font-size:1.1rem}
+.box.done{cursor:default;transform:none}
+.box.done::before,.box.done::after{display:none}
+.box.ok{background:#fff8ee!important;color:var(--green);font-size:2.6rem}
+.box.bad{background:#9a9a9a!important;color:#fff;font-size:2.6rem;filter:grayscale(1)}
+.stat{display:flex;justify-content:center;gap:18px;font-weight:600}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.panel{background:var(--card);color:var(--ink);border-radius:20px;padding:22px 18px;max-width:440px;width:100%;box-shadow:0 10px 40px #0008;text-align:center}
+.cat{font-size:.85rem;opacity:.7}
+.q{font-size:1.25rem;font-weight:700;margin:8px 0 14px}
+.opt{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:2px solid #d9b99b;background:transparent;color:var(--ink);font-size:1.05rem;cursor:pointer}
+.opt:hover{border-color:var(--red)}
+.opt.right{background:#2ecc71;border-color:#1e8c4c;color:#fff}
+.opt.wrong{background:#e74c3c;border-color:#a93226;color:#fff}
+.fall{position:fixed;top:-40px;font-size:28px;z-index:100;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.wheelBox{position:relative;width:290px;height:290px;margin:14px auto}
+.wheel{width:100%;height:100%;border-radius:50%;border:8px solid var(--gold);position:relative;transition:transform 4.5s cubic-bezier(.12,.7,.1,1);background:conic-gradient(#d62839 0 144deg,#1f8a4c 144deg 324deg,#f6c453 324deg 360deg)}
+.lab{position:absolute;left:50%;top:50%;width:80px;margin-left:-40px;margin-top:-18px;font-size:.85rem;font-weight:700;color:#fff;line-height:1.1}
+.lab i{font-style:normal;font-size:1.5rem;display:block}
+.ptr{position:absolute;left:50%;top:-14px;margin-left:-14px;width:0;height:0;border:14px solid transparent;border-top:28px solid #fff;z-index:5;filter:drop-shadow(0 2px 2px #0006)}
+.sn{position:fixed;top:-20px;color:#fff;opacity:.8;pointer-events:none;animation:fall linear infinite;z-index:0}
+.wrap{position:relative;z-index:1}
+</style></head><body>
+<div class="wrap">
+ <div id="home">
+  <div style="font-size:4rem">🎄🎅🎁</div>
+  <h1>Hộp Quà Noel</h1>
+  <p>Mở 10 hộp quà, trả lời đúng 3 câu để nhận 1 lượt quay may mắn!</p>
+  <button class="btn" onclick="start()">🎮 Chơi ngay</button>
+ </div>
+ <div id="game" class="hide">
+  <h1>🎁 Chọn hộp quà</h1>
+  <div class="stat"><span>✅ Đúng: <b id="sOk">0</b></span><span>❌ Sai: <b id="sBad">0</b></span></div>
+  <div class="grid" id="grid"></div>
+ </div>
+ <div id="end" class="hide">
+  <div style="font-size:4rem" id="endIc">🎉</div>
+  <h1>Hoàn thành!</h1>
+  <p id="endTx" style="font-size:1.2rem"></p>
+  <button class="btn" onclick="home()">🏠 Về màn hình chính</button>
+ </div>
+</div>
+<div id="modal" class="modal hide"><div class="panel" id="panel"></div></div>
+<script>
+const Q={
+noel:[
+["Ông già Noel thường mặc áo màu gì?","Đỏ","Xanh lá","Vàng","Tím"],
+["Lễ Noel diễn ra vào ngày nào?","25/12","1/1","14/2","31/10"],
+["Con vật nào kéo xe cho ông già Noel?","Tuần lộc","Ngựa","Chó","Voi"],
+["Cây nào thường được trang trí dịp Giáng sinh?","Cây thông","Cây tre","Cây chuối","Cây phượng"],
+["Theo truyền thuyết, ông già Noel vào nhà bằng đường nào?","Ống khói","Cửa sổ","Mái nhà bay","Cổng sau"],
+["Quà Noel thường được bỏ vào đâu để treo lên?","Chiếc tất","Cái nón","Cái túi vải bố","Chiếc giày da"],
+["Bài hát nào quen thuộc nhất vào dịp Noel?","Jingle Bells","Happy Birthday","Quốc ca","Rock Around"],
+["Đêm 24/12 còn được gọi là gì?","Đêm Giáng sinh","Đêm Trung thu","Đêm giao thừa","Đêm Halloween"],
+["Người tuyết thường có chiếc mũi làm từ gì?","Củ cà rốt","Quả cà chua","Que củi","Quả táo"],
+["Noel còn có tên gọi khác là gì?","Giáng sinh","Phục sinh","Vu lan","Trung thu"]],
+land:[
+["Vịnh Hạ Long thuộc tỉnh nào?","Quảng Ninh","Khánh Hòa","Quảng Bình","Hải Phòng"],
+["Hồ Gươm nằm ở thành phố nào?","Hà Nội","Huế","Đà Nẵng","Cần Thơ"],
+["Phố cổ Hội An nổi tiếng với loại đèn nào?","Đèn lồng","Đèn dầu","Đèn pin","Đèn ông sao"],
+["Cầu Vàng nổi tiếng nằm ở thành phố nào?","Đà Nẵng","Hà Nội","Nha Trang","Hải Phòng"],
+["Đỉnh Fansipan được gọi là gì?","Nóc nhà Đông Dương","Nóc nhà thế giới","Đỉnh Everest VN","Mái nhà Tây Nguyên"],
+["Dinh Độc Lập nằm ở thành phố nào?","TP. Hồ Chí Minh","Hà Nội","Huế","Đà Lạt"],
+["Thành phố nào nổi tiếng với tên gọi \"thành phố ngàn hoa\"?","Đà Lạt","Vũng Tàu","Hải Phòng","Cà Mau"],
+["Chợ nổi Cái Răng nằm ở thành phố nào?","Cần Thơ","Hà Nội","Huế","Đà Nẵng"],
+["Đảo nào được gọi là đảo ngọc, lớn nhất Việt Nam?","Phú Quốc","Cát Bà","Lý Sơn","Côn Đảo"],
+["Văn Miếu – Quốc Tử Giám nằm ở đâu?","Hà Nội","Huế","Hội An","Sài Gòn"]],
+food:[
+["Món nước nổi tiếng nhất của Hà Nội là gì?","Phở","Hủ tiếu","Bún riêu cua","Cháo"],
+["Món ăn gồm bánh mì kẹp thịt, pate, rau là gì?","Bánh mì","Bánh bao","Bánh cuốn","Bánh bèo"],
+["Bún chả là đặc sản của thành phố nào?","Hà Nội","Huế","Cần Thơ","Vũng Tàu"],
+["Món bánh vàng giòn, nhân tôm thịt giá đỗ là gì?","Bánh xèo","Bánh cuốn","Bánh bò","Bánh canh"],
+["Cơm tấm thường ăn kèm với gì?","Sườn nướng","Cá kho","Gà luộc","Thịt bò xào"],
+["Bún bò nổi tiếng nhất ở thành phố nào?","Huế","Hà Nội","Hải Phòng","Cà Mau"],
+["Cao lầu là đặc sản của nơi nào?","Hội An","Hà Nội","Cần Thơ","Vinh"],
+["Món cuốn tôm thịt với bánh tráng, rau sống là gì?","Gỏi cuốn","Bánh bột lọc","Bánh ướt","Bánh ít"],
+["Món bánh nào gắn liền với Tết miền Bắc?","Bánh chưng","Bánh trung thu","Bánh bao","Bánh gai"],
+["Món nem rán còn gọi là gì ở miền Nam?","Chả giò","Bò bía","Nem chua","Bánh tráng trộn"],
+["Cà phê sữa đá là thức uống nổi tiếng của vùng nào?","Sài Gòn","Châu Âu","Bắc Mỹ","Trung Đông"],
+["Mì Quảng là đặc sản của miền nào?","Miền Trung","Miền Bắc","Miền Nam","Tây Bắc"],
+["Bánh cuốn thường được làm từ nguyên liệu nào?","Bột gạo","Bột mì","Bột ngô","Bột sắn dây"],
+["Món nào được ăn kèm mắm tôm?","Bún đậu","Phở","Cơm tấm","Hủ tiếu"],
+["Nước mắm nổi tiếng ở đảo nào?","Phú Quốc","Cát Bà","Lý Sơn","Côn Đảo"],
+["Trái cây nào được gọi là \"vua của các loại trái cây\"?","Sầu riêng","Chuối","Ổi","Dưa hấu"],
+["Bánh tét là món Tết đặc trưng của miền nào?","Miền Nam","Miền Bắc","Tây Bắc","Hải Đảo"],
+["Bánh nào ăn vào dịp Tết Trung thu?","Bánh nướng, bánh dẻo","Bánh chưng","Bánh khúc","Bánh giầy"],
+["Nguyên liệu chính của món chè là gì?","Đường và đậu","Nước mắm","Hành lá","Ớt"],
+["Cà phê trứng là đặc sản của thành phố nào?","Hà Nội","Huế","Vũng Tàu","Hải Phòng"]]};
+const MSG=["Chúc bạn một mùa Giáng sinh ấm áp, bình an bên người thân! 🎄","Mong mọi điều tốt đẹp sẽ đến với bạn trong năm mới! ✨","Cảm ơn vì bạn đã luôn tuyệt vời. Noel vui vẻ nhé! 🎅","Chúc bạn luôn mỉm cười như ánh đèn nhấp nháy trên cây thông! 🌟","Gửi bạn một cái ôm thật ấm trong mùa đông này! 🤗"];
+const BAG=["🧸 Một chú gấu bông bí ẩn","🍪 Một hộp bánh quy gừng","🎫 Một phần quà bất ngờ","🧦 Một đôi tất Noel","🍫 Một thanh sô-cô-la"];
+const $=id=>document.getElementById(id);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const COL=["#d62839","#1f8a4c","#2a6fdb","#e08e0b","#8e44ad","#c2185b","#00897b","#e64a19","#5d4037","#3949ab"];
+const NAMES={noel:"🎄 Chủ đề Noel",land:"🏞️ Danh lam Việt Nam",food:"🍜 Đặc sản Việt Nam"};
+let qs=[],ok=0,bad=0,done=0,busy=false;
+function seenGet(c){try{return JSON.parse(localStorage.getItem("seen_"+c)||"[]")}catch(e){return []}}
+function seenSet(c,v){try{localStorage.setItem("seen_"+c,JSON.stringify(v))}catch(e){}}
+function pick(c,n){let seen=seenGet(c),idx=Q[c].map((_,i)=>i),pool=idx.filter(i=>!seen.includes(i));
+ if(pool.length<n){seen=[];pool=idx}
+ const ch=shuf(pool).slice(0,n);seenSet(c,seen.concat(ch));return ch.map(i=>({c,d:Q[c][i]}))}
+function start(){
+ const nNoel=Math.random()<.5?2:3,nLand=5-nNoel;
+ qs=shuf([...pick("noel",nNoel),...pick("land",nLand),...pick("food",5)]).map(o=>{
+  const [q,r,...w]=o.d;const opts=shuf([r,...w]);return{c:o.c,q,opts,a:opts.indexOf(r)}});
+ ok=bad=done=0;busy=false;$("sOk").textContent=0;$("sBad").textContent=0;
+ $("home").classList.add("hide");$("end").classList.add("hide");$("game").classList.remove("hide");
+ const g=$("grid");g.innerHTML="";
+ qs.forEach((_,i)=>{const b=document.createElement("button");b.className="box";b.id="b"+i;b.style.background=`linear-gradient(135deg,${COL[i]},${COL[(i+3)%10]})`;
+  b.innerHTML=`<span>${i+1}</span>`;b.onclick=()=>openQ(i);g.appendChild(b)});
+}
+function home(){$("end").classList.add("hide");$("game").classList.add("hide");$("home").classList.remove("hide")}
+function modal(html){$("panel").innerHTML=html;$("modal").classList.remove("hide")}
+function close(){$("modal").classList.add("hide")}
+function openQ(i){
+ const b=$("b"+i);if(busy||b.classList.contains("done"))return;busy=true;const q=qs[i];
+ modal(`<div class="cat">${NAMES[q.c]} · Hộp số ${i+1}</div><div class="q">${q.q}</div>`+
+  q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o}</button>`).join(""));
+ document.querySelectorAll(".opt").forEach(el=>el.onclick=()=>answer(i,+el.dataset.k));
+}
+function fall(list,n){for(let k=0;k<n;k++){const e=document.createElement("div");e.className="fall";e.textContent=list[Math.random()*list.length|0];
+ e.style.left=Math.random()*100+"vw";e.style.animationDuration=(2+Math.random()*2)+"s";e.style.animationDelay=Math.random()*.8+"s";
+ document.body.appendChild(e);setTimeout(()=>e.remove(),5000)}}
+function answer(i,k){
+ const q=qs[i],good=k===q.a,els=document.querySelectorAll(".opt");
+ els.forEach(e=>e.onclick=null);els[q.a].classList.add("right");if(!good)els[k].classList.add("wrong");
+ fall(good?["❄️","❄","❅"]:["💩"],good?35:22);
+ const b=$("b"+i);done++;
+ setTimeout(()=>{close();b.classList.add("done",good?"ok":"bad");b.innerHTML=good?"✔":"✖";
+  if(good){ok++;$("sOk").textContent=ok}else{bad++;$("sBad").textContent=bad}
+  if(good&&ok%3===0){setTimeout(spinOffer,500)}else after()},1400);
+}
+function after(){busy=false;if(done>=10)finish()}
+function finish(){
+ $("game").classList.add("hide");$("end").classList.remove("hide");
+ $("endIc").textContent=ok>=8?"🏆":ok>=5?"🎉":"🎄";
+ $("endTx").textContent=`Bạn trả lời đúng ${ok}/10 câu. ${ok>=8?"Quá đỉnh!":ok>=5?"Rất tuyệt!":"Cố gắng lần sau nhé!"}`}
+function spinOffer(){
+ modal(`<div style="font-size:3rem">🎁</div><div class="q">Bạn nhận được một lượt quay!</div><button class="btn" id="goWheel">Quay ngay</button>`);
+ $("goWheel").onclick=showWheel}
+const SEC=[{n:"candy",s:0,e:144,w:40},{n:"msg",s:144,e:324,w:50},{n:"bag",s:324,e:360,w:10}];
+let cur=0,spinning=false;
+function showWheel(){
+ const labs=[["🍬","2 kẹo",72],["💌","Thông điệp",234],["🎁","Túi mù",342]].map(([i,t,a])=>
+  `<div class="lab" style="transform:rotate(${a}deg) translateY(-88px) rotate(${-a}deg)"><i>${i}</i>${t}</div>`).join("");
+ modal(`<div class="q">🎡 Vòng quay may mắn</div><div class="wheelBox"><div class="ptr"></div><div class="wheel" id="wheel">${labs}</div></div><button class="btn" id="spinBtn">QUAY</button>`);
+ $("wheel").style.transform=`rotate(${cur}deg)`;
+ $("spinBtn").onclick=spin}
+function spin(){
+ if(spinning)return;spinning=true;$("spinBtn").disabled=true;
+ let r=Math.random()*100,t=SEC[0];for(const s of SEC){if(r<s.w){t=s;break}r-=s.w}
+ const th=t.s+4+Math.random()*(t.e-t.s-8);
+ cur=cur-(cur%360)+360*6+(360-th);
+ $("wheel").style.transform=`rotate(${cur}deg)`;
+ setTimeout(()=>{spinning=false;result(t.n)},4700)}
+function result(n){
+ let ic,tx;
+ if(n==="candy"){ic="🍬🍬";tx="Bạn nhận được 2 cục kẹo!"}
+ else if(n==="msg"){ic="💌";tx=MSG[Math.random()*MSG.length|0]}
+ else{ic="🎁";tx="Túi mù mở ra: "+BAG[Math.random()*BAG.length|0]}
+ fall(["❄️","🎉","⭐"],25);
+ modal(`<div style="font-size:3rem">${ic}</div><div class="q">${tx}</div><button class="btn" id="okBtn">Tuyệt vời!</button>`);
+ $("okBtn").onclick=()=>{close();busy=false;home()}}
+for(let i=0;i<18;i++){const s=document.createElement("div");s.className="sn";s.textContent="❄";s.style.left=Math.random()*100+"vw";s.style.fontSize=(10+Math.random()*16)+"px";s.style.animationDuration=(7+Math.random()*8)+"s";s.style.animationDelay=(-Math.random()*10)+"s";document.body.appendChild(s)}
+</script></body></html>
